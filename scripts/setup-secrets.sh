@@ -367,13 +367,14 @@ pause
 
 # ── 7. 1Password items for the cluster ────────────────────────────────────
 stage "1Password: store the cluster's secrets"
-say "The cluster's 1Password operator turns these items into Kubernetes Secrets for goblog."
+say "The cluster's External Secrets Operator turns these items into Kubernetes Secrets for goblog."
 if ! command -v op >/dev/null 2>&1 || ! op whoami >/dev/null 2>&1; then
   warn "The 1Password CLI isn't installed or isn't signed in. Run 'op signin' (or eval \"\$(op signin)\") and re-run."
   exit 1
 fi
-note "Use the vault the cluster's 1Password operator reads from."
-ask OP_VAULT "1Password vault name:"
+# The vault ESO's ClusterSecretStore "onepassword" reads from (read-only for the cluster).
+OP_VAULT="${OP_VAULT:-togekiss-input}"
+note "Vault: $OP_VAULT (the one the cluster's External Secrets Operator reads; override with OP_VAULT=...)."
 for item in "$DEPLOY_KEY_ITEM" "$WEBHOOK_ITEM"; do
   if op item get "$item" --vault "$OP_VAULT" >/dev/null 2>&1; then
     warn "An item named '$item' already exists in '$OP_VAULT'."
@@ -420,7 +421,9 @@ else
 fi
 rm -rf "$WORK"
 note "The temporary key files are deleted. The private key now lives only in 1Password."
-note "Next: #22 maps these items into GOBLOG_DEPLOY_KEY, GOBLOG_SSH_KNOWN_HOSTS and GOBLOG_WEBHOOK_SECRET."
+note "External Secrets picks the new values up within an hour. To apply them now:"
+note "  kubectl -n goblog annotate externalsecret goblog-deploy-key goblog-webhook force-sync=\$(date +%s) --overwrite"
+note "  kubectl -n goblog rollout restart deploy/goblog   # goblog reads them as env vars at startup"
 pause
 
 finish
