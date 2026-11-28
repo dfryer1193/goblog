@@ -131,8 +131,9 @@ It walks through:
 3. **The webhook:** a `push` webhook on the Content Repository with a
    generated secret.
 4. **The cluster:** 1Password items holding the deploy key, `known_hosts` and
-   the webhook secret, which your deployment maps to `GOBLOG_DEPLOY_KEY`,
-   `GOBLOG_SSH_KNOWN_HOSTS` and `GOBLOG_WEBHOOK_SECRET`.
+   the webhook secret, in the vault your cluster's External Secrets Operator
+   reads (`OP_VAULT`, default `togekiss-input`). Your deployment maps them to
+   `GOBLOG_DEPLOY_KEY`, `GOBLOG_SSH_KNOWN_HOSTS` and `GOBLOG_WEBHOOK_SECRET`.
 
 Secrets never appear on a command line or in a file outside a temporary
 directory that the wizard deletes. Re-running it skips what's already set up,
