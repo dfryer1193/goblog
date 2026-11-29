@@ -51,7 +51,7 @@ type siteBuild struct {
 	// md is the Markdown converter for Posts and Pages.
 	md goldmark.Markdown
 	// feedMD renders Posts for the feed: like md, but without Subheadings'
-	// "#" links.
+	// self-links.
 	feedMD goldmark.Markdown
 	// docs are the parsed Markdown of the Posts and Pages, by Content
 	// Repository path, e.g. posts/x.md.
@@ -98,8 +98,8 @@ func Build(content fs.FS, now time.Time, opts BuildOptions) (*models.Site, error
 	}
 	b := &siteBuild{
 		content: content, now: now, opts: opts, settings: settings,
-		tz: tz, today: models.DateOf(now.In(tz)), out: out,
-		md: newMarkdown(content, true), feedMD: newMarkdown(content, false), docs: map[string]*document{},
+		tz: tz, today: models.DateOf(now.In(tz)), out: out, docs: map[string]*document{},
+		md: newMarkdown(content, withSelfLinks), feedMD: newMarkdown(content, withoutSelfLinks),
 	}
 	if problem != nil {
 		b.problems = append(b.problems, *problem)
@@ -147,8 +147,8 @@ func renderBodies(b *siteBuild) error {
 	}
 	render := func(name string) (template.HTML, error) {
 		d := b.docs[name]
-		b.warnings = append(b.warnings, d.repeatedSubheadingIDs(name)...)
-		b.warnings = append(b.warnings, d.missingSubheadings(name, onSite, b.docs)...)
+		b.warnings = append(b.warnings, d.warnRepeatedSubheadingIDs(name)...)
+		b.warnings = append(b.warnings, d.warnMissingSubheadings(name, onSite, b.docs)...)
 		b.warnings = append(b.warnings, d.unlinkMissing(name, onSite)...)
 		body, err := d.render(b.md)
 		if err != nil {

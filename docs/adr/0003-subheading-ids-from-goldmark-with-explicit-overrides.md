@@ -9,4 +9,8 @@ Every Subheading gets an `id`, so readers can share a Subheading Link. The IDs a
 
 ## Consequences
 
+goldmark builds an auto ID from the heading's Markdown source, not just its visible text. A link or image inside a heading puts its URL into the ID: `## See [docs](y.md)` gets `see-docsymd`. So changing a link target in a heading changes its ID and breaks the Subheading Links to it. A pinned `{#id}` prevents this.
+
+A pinned ID that comes before an auto ID with the same text renumbers the auto ID silently. With `## Intro {#setup}` followed by `## Setup`, the second heading becomes `setup-1`, and there is no Warning because no ID repeats. Only repeated IDs get a Warning. Pinning the later heading too makes its ID explicit.
+
 Turning on `{#id}` means enabling goldmark's attribute syntax, so headings also accept `{.class}` and other attributes. goldmark only renders an allowlist of heading attributes, which leaves out event handlers but includes `style`. Since the site has a single author, the wider syntax is acceptable.

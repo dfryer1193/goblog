@@ -30,9 +30,9 @@ type referencing struct {
 	errs []error
 	// links are its links to Posts and Pages.
 	links []siteLink
-	// fragments are its links to a Subheading, of itself or of a Post or
-	// Page.
-	fragments []subheadingLink
+	// subheadingLinks are its links to a Subheading, of itself or of a
+	// Post or Page.
+	subheadingLinks []subheadingLink
 }
 
 // subheadingLink is a link to a Subheading of a Post or Page, which may not
@@ -138,7 +138,7 @@ func (r *referencing) noteSubheadingLink(dest, target string) {
 		}
 		target = r.from
 	}
-	r.fragments = append(r.fragments, subheadingLink{dest: dest, target: target, id: u.Fragment})
+	r.subheadingLinks = append(r.subheadingLinks, subheadingLink{dest: dest, target: target, id: u.Fragment})
 }
 
 // destination returns n's destination and its kind if n is a link or an
@@ -155,13 +155,13 @@ func destination(n ast.Node) (*[]byte, referenceKind, bool) {
 
 // absoluteDestinations prefixes every site-absolute link and image
 // destination in doc, such as the /posts/x/ that Transform resolved a
-// relative link to, with the base URL base, and makes every link to a
-// fragment of the page itself, such as #setup, a link to that fragment of
-// the site path page under base. Other destinations, such as //host/x or
-// https://..., are left alone. It returns a function that puts the
-// destinations back.
-func absoluteDestinations(doc ast.Node, base, page string) func() {
-	pageURL := base + (&url.URL{Path: page}).EscapedPath()
+// relative link to, with the base URL base, and makes every link to one of
+// the Post's own Subheadings, such as #setup, a link to that Subheading at
+// the Post's site path post under base. Other destinations, such as
+// //host/x or https://..., are left alone. It returns a function that puts
+// the destinations back.
+func absoluteDestinations(doc ast.Node, base, post string) func() {
+	postURL := base + (&url.URL{Path: post}).EscapedPath()
 	type change struct {
 		dest *[]byte
 		was  []byte
@@ -179,7 +179,7 @@ func absoluteDestinations(doc ast.Node, base, page string) func() {
 			*dest = append([]byte(base), *dest...)
 		case kind == linkReference && bytes.HasPrefix(*dest, []byte("#")):
 			changes = append(changes, change{dest: dest, was: *dest})
-			*dest = append([]byte(pageURL), *dest...)
+			*dest = append([]byte(postURL), *dest...)
 		}
 		return ast.WalkContinue, nil
 	})

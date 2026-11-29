@@ -18,9 +18,22 @@ func TestSubheadingsHaveIDsAndALinkToThemselves(t *testing.T) {
 	assertNoProblems(t, site)
 	body := page(t, site, "posts/x/index.html")
 	assertContains(t, "post", body, `<h2 id="getting-started">Getting Started`+
-		`<a class="anchor" href="#getting-started" aria-label="Link to Getting Started">#</a></h2>`)
+		`<a class="self-link" href="#getting-started" aria-label="Link to Getting Started">#</a></h2>`)
 	assertContains(t, "post", body, `<h3 id="why-go">Why <code>go</code>?`+
-		`<a class="anchor" href="#why-go" aria-label="Link to Why go?">#</a></h3>`)
+		`<a class="self-link" href="#why-go" aria-label="Link to Why go?">#</a></h3>`)
+}
+
+func TestASubheadingsLinkIsLabelledWithTheTextItShows(t *testing.T) {
+	repo := contentRepo(map[string]string{
+		"posts/x.md": "---\ntitle: X\ndate: 2026-01-01\n---\n" +
+			"## A &amp; B \\* &#35;1 \"q\" `a \\* b` *em*\n",
+	})
+
+	site := build(t, repo, now, service.BuildOptions{})
+
+	assertNoProblems(t, site)
+	assertContains(t, "post", page(t, site, "posts/x/index.html"),
+		`aria-label="Link to A &amp; B * #1 &quot;q&quot; a \* b em">#</a></h2>`)
 }
 
 func TestSubheadingIDsCanBePinnedAndRepeatsAreNumberedOnPostsAndPages(t *testing.T) {
@@ -34,11 +47,14 @@ func TestSubheadingIDsCanBePinnedAndRepeatsAreNumberedOnPostsAndPages(t *testing
 
 	assertNoProblems(t, site)
 	for _, name := range []string{"posts/x/index.html", "about/index.html"} {
-		assertInOrder(t, name, page(t, site, name),
-			`<h2 id="setup">Setup<a class="anchor" href="#setup"`,
-			`<h2 id="setup-1">Setup<a class="anchor" href="#setup-1"`,
-			`<h2 id="install">Renamed Heading<a class="anchor" href="#install" aria-label="Link to Renamed Heading">`,
-			`<h2 id="heading">¡¿!<a class="anchor" href="#heading"`,
+		assertInOrder(
+			t,
+			name,
+			page(t, site, name),
+			`<h2 id="setup">Setup<a class="self-link" href="#setup"`,
+			`<h2 id="setup-1">Setup<a class="self-link" href="#setup-1"`,
+			`<h2 id="install">Renamed Heading<a class="self-link" href="#install" aria-label="Link to Renamed Heading">`,
+			`<h2 id="heading">¡¿!<a class="self-link" href="#heading"`,
 		)
 	}
 }
@@ -102,8 +118,8 @@ func TestFeedContentKeepsSubheadingIDsButNotTheirLinks(t *testing.T) {
 	content := feed(t, site).Entries[0].Content.Text
 	assertContains(t, "X's feed content", content, `<h2 id="setup">Setup</h2>`)
 	assertContains(t, "X's feed content", content, `<a href="https://blog.example.com/posts/x/#setup">setup</a>`)
-	// The Post's own page keeps its anchors and in-page links.
+	// The Post's own page keeps its self-links and in-page links.
 	post := page(t, site, "posts/x/index.html")
-	assertContains(t, "post", post, `<a class="anchor" href="#setup"`)
+	assertContains(t, "post", post, `<a class="self-link" href="#setup"`)
 	assertContains(t, "post", post, `<a href="#setup">setup</a>`)
 }

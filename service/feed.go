@@ -127,7 +127,7 @@ func (b *siteBuild) absURL(p string) string {
 // feedContent renders the Post p's Markdown for the feed: like its Body, but
 // with its site-absolute links and images, and its links to its own
 // Subheadings, made absolute under the base URL so that they work in a feed
-// reader, and without the Subheadings' "#" links.
+// reader, and without the Subheadings' self-links.
 func (b *siteBuild) feedContent(p *models.Post) (string, error) {
 	d := b.docs[p.Path]
 	restore := absoluteDestinations(d.doc, b.settings.URL, p.URL())
