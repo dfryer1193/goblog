@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -30,9 +32,14 @@ func fileStem(name string) string {
 }
 
 // newMarkdown is the Markdown converter for Posts and Pages in content: GFM,
-// with references resolved and code blocks highlighted.
-func newMarkdown(content fs.FS) goldmark.Markdown {
-	return goldmark.New(goldmark.WithExtensions(extension.GFM, &references{content: content}, highlightCode()))
+// with references resolved, code blocks highlighted and Subheadings given
+// IDs. With anchors, each Subheading renders a "#" link to itself; the feed
+// renders without them, since feed readers don't load the stylesheet that
+// hides them.
+func newMarkdown(content fs.FS, anchors bool) goldmark.Markdown {
+	return goldmark.New(goldmark.WithExtensions(
+		extension.GFM, &references{content: content}, highlightCode(), subheadings{anchors: anchors},
+	))
 }
 
 // titleFrontMatter is the front matter every Post and Page has: a required
@@ -102,6 +109,10 @@ type document struct {
 	doc ast.Node
 	// links are its links to Posts and Pages.
 	links []siteLink
+	// fragments are its links to Subheadings.
+	fragments []subheadingLink
+	// ids counts how many of its Subheadings have each id.
+	ids map[string]int
 }
 
 // parseMarkdown parses body, the Markdown of the Content Repository file at
@@ -113,7 +124,61 @@ func parseMarkdown(md goldmark.Markdown, name string, body []byte) (*document, e
 	if err := refs.err(); err != nil {
 		return nil, err
 	}
-	return &document{src: body, doc: doc, links: refs.links}, nil
+	return &document{src: body, doc: doc, links: refs.links, fragments: refs.fragments, ids: subheadingIDs(doc)}, nil
+}
+
+// subheadingIDs counts how many of the Subheadings in doc have each id.
+func subheadingIDs(doc ast.Node) map[string]int {
+	ids := map[string]int{}
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		h, isHeading := n.(*ast.Heading)
+		if !isHeading || !entering {
+			return ast.WalkContinue, nil
+		}
+		if id, ok := headingID(h); ok {
+			ids[string(id)]++
+		}
+		return ast.WalkContinue, nil
+	})
+	return ids
+}
+
+// repeatedSubheadingIDs returns a Warning, as from the Content Repository
+// file name, for each id that more than one of d's Subheadings has, sorted
+// by id. goldmark numbers repeated auto IDs, so only an author's own
+// "{#id}" can repeat one.
+func (d *document) repeatedSubheadingIDs(name string) []models.Warning {
+	var warnings []models.Warning
+	for _, id := range slices.Sorted(maps.Keys(d.ids)) {
+		n := d.ids[id]
+		if n <= 1 {
+			continue
+		}
+		warnings = append(warnings, models.Warning{
+			Path:    name,
+			Message: fmt.Sprintf("Subheading ID %q is used %d times, so its Subheading Links go to the first", id, n),
+		})
+	}
+	return warnings
+}
+
+// missingSubheadings returns a Warning, as from the Content Repository file
+// name, for each of d's links to a Subheading that the Post or Page it
+// points at doesn't have. Links to a Post or Page that isn't onSite are
+// left out: they're plain text already. docs are the parsed Posts and Pages.
+func (d *document) missingSubheadings(name string, onSite map[string]bool, docs map[string]*document) []models.Warning {
+	var warnings []models.Warning
+	for _, f := range d.fragments {
+		target, ok := docs[f.target]
+		if !onSite[f.target] || !ok || target.ids[f.id] > 0 {
+			continue
+		}
+		warnings = append(warnings, models.Warning{
+			Path:    name,
+			Message: fmt.Sprintf("link %q points at a Subheading %s doesn't have", f.dest, f.target),
+		})
+	}
+	return warnings
 }
 
 // unlinkMissing turns each of d's links to a Post or Page that isn't onSite

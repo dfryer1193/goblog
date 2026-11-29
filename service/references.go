@@ -30,6 +30,20 @@ type referencing struct {
 	errs []error
 	// links are its links to Posts and Pages.
 	links []siteLink
+	// fragments are its links to a Subheading, of itself or of a Post or
+	// Page.
+	fragments []subheadingLink
+}
+
+// subheadingLink is a link to a Subheading of a Post or Page, which may not
+// have it.
+type subheadingLink struct {
+	// dest is the link's destination as the author wrote it.
+	dest string
+	// target is the Content Repository file it points at, e.g. posts/x.md.
+	target string
+	// id is the id of the Subheading it points at.
+	id string
 }
 
 // siteLink is a link to a Post or Page, which only renders as a link if
@@ -102,8 +116,29 @@ func (x *references) Transform(doc *ast.Document, _ text.Reader, pc parser.Conte
 		if isLink && target != "" {
 			r.links = append(r.links, siteLink{node: link, dest: written, target: target})
 		}
+		if isLink {
+			r.noteSubheadingLink(written, target)
+		}
 		return ast.WalkContinue, nil
 	})
+}
+
+// noteSubheadingLink records the link dest, resolved to the Post or Page
+// target (empty if it isn't one), if it points at a Subheading: either a
+// bare "#id", of the file being parsed, or a fragment on a link to a Post or
+// Page.
+func (r *referencing) noteSubheadingLink(dest, target string) {
+	u, err := url.Parse(dest)
+	if err != nil || u.Fragment == "" {
+		return
+	}
+	if target == "" {
+		if !strings.HasPrefix(dest, "#") {
+			return
+		}
+		target = r.from
+	}
+	r.fragments = append(r.fragments, subheadingLink{dest: dest, target: target, id: u.Fragment})
 }
 
 // destination returns n's destination and its kind if n is a link or an
@@ -120,10 +155,13 @@ func destination(n ast.Node) (*[]byte, referenceKind, bool) {
 
 // absoluteDestinations prefixes every site-absolute link and image
 // destination in doc, such as the /posts/x/ that Transform resolved a
-// relative link to, with the base URL base. Other destinations, such as
-// //host/x or https://..., are left alone. It returns a function that puts
-// the destinations back.
-func absoluteDestinations(doc ast.Node, base string) func() {
+// relative link to, with the base URL base, and makes every link to a
+// fragment of the page itself, such as #setup, a link to that fragment of
+// the site path page under base. Other destinations, such as //host/x or
+// https://..., are left alone. It returns a function that puts the
+// destinations back.
+func absoluteDestinations(doc ast.Node, base, page string) func() {
+	pageURL := base + (&url.URL{Path: page}).EscapedPath()
 	type change struct {
 		dest *[]byte
 		was  []byte
@@ -133,10 +171,15 @@ func absoluteDestinations(doc ast.Node, base string) func() {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
-		dest, _, ok := destination(n)
-		if ok && bytes.HasPrefix(*dest, []byte("/")) && !bytes.HasPrefix(*dest, []byte("//")) {
+		dest, kind, ok := destination(n)
+		switch {
+		case !ok:
+		case bytes.HasPrefix(*dest, []byte("/")) && !bytes.HasPrefix(*dest, []byte("//")):
 			changes = append(changes, change{dest: dest, was: *dest})
 			*dest = append([]byte(base), *dest...)
+		case kind == linkReference && bytes.HasPrefix(*dest, []byte("#")):
+			changes = append(changes, change{dest: dest, was: *dest})
+			*dest = append([]byte(pageURL), *dest...)
 		}
 		return ast.WalkContinue, nil
 	})
