@@ -30,9 +30,12 @@ func fileStem(name string) string {
 }
 
 // newMarkdown is the Markdown converter for Posts and Pages in content: GFM,
-// with references resolved and code blocks highlighted.
-func newMarkdown(content fs.FS) goldmark.Markdown {
-	return goldmark.New(goldmark.WithExtensions(extension.GFM, &references{content: content}, highlightCode()))
+// with references resolved, code blocks highlighted and Subheadings given
+// IDs, each with its self-link if links says so.
+func newMarkdown(content fs.FS, links selfLinks) goldmark.Markdown {
+	return goldmark.New(goldmark.WithExtensions(
+		extension.GFM, &references{content: content}, highlightCode(), subheadings{selfLinks: links},
+	))
 }
 
 // titleFrontMatter is the front matter every Post and Page has: a required
@@ -102,6 +105,10 @@ type document struct {
 	doc ast.Node
 	// links are its links to Posts and Pages.
 	links []siteLink
+	// subheadingLinks are its links to Subheadings.
+	subheadingLinks []subheadingLink
+	// ids counts how many of its Subheadings have each id.
+	ids map[string]int
 }
 
 // parseMarkdown parses body, the Markdown of the Content Repository file at
@@ -113,7 +120,13 @@ func parseMarkdown(md goldmark.Markdown, name string, body []byte) (*document, e
 	if err := refs.err(); err != nil {
 		return nil, err
 	}
-	return &document{src: body, doc: doc, links: refs.links}, nil
+	return &document{
+		src:             body,
+		doc:             doc,
+		links:           refs.links,
+		subheadingLinks: refs.subheadingLinks,
+		ids:             subheadingIDs(doc),
+	}, nil
 }
 
 // unlinkMissing turns each of d's links to a Post or Page that isn't onSite

@@ -151,7 +151,7 @@ func TestFeedContentLinksAndImagesAreAbsolute(t *testing.T) {
 		`href="https://blog.example.com/"`,
 		`href="https://elsewhere.example/a"`,
 		`href="mailto:me@example.com"`,
-		`href="#top"`,
+		`href="https://blog.example.com/posts/x/#top"`,
 		`href="//cdn.example/x"`,
 		`src="https://blog.example.com/images/a.png"`,
 		`<code>&lt;a href=&quot;/code&quot;&gt;</code>`,

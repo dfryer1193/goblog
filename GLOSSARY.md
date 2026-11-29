@@ -16,6 +16,14 @@ _Avoid_: article, entry
 A standalone Markdown file in the Content Repository's `pages/` folder, such as About. Pages are linked from the navigation and never appear in the post index or the feed. They have no Publish Date.
 _Avoid_: static page
 
+**Subheading**:
+A heading inside a Post's or Page's body. The Post's or Page's title is not a Subheading.
+_Avoid_: section, anchor
+
+**Subheading Link**:
+A URL that points at one Subheading of a Post or Page, so a reader lands on that part of it.
+_Avoid_: deep link, anchor link, permalink
+
 **Publish Date**:
 The date the author sets for a Post to go public. Posts are ordered by it and the site displays it. It isn't necessarily the date the Post was created or first committed.
 _Avoid_: create date, commit date

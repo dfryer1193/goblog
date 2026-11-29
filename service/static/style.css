@@ -194,6 +194,12 @@ ul.tags li { display: inline; margin-right: 1ch; }
 .body h2, .body h3 { font-size: 1em; margin: 1.8em 0 .6em; }
 .body h2 { color: var(--green); border-bottom: 1px solid var(--rule); }
 .body h3 { color: var(--yellow); }
+/* A Subheading's self-link, the "#" after it: shown while the Subheading is
+   hovered or the link has focus, and always (dimmed) where nothing can hover. */
+.body .self-link { margin-left: 1ch; color: var(--dim); opacity: 0; }
+.body :hover > .self-link, .body .self-link:focus-visible { opacity: 1; }
+.body .self-link:hover { color: var(--fg); text-decoration: none; }
+@media (hover: none) { .body .self-link { opacity: .6; } }
 .body p { margin: 0 0 1em; }
 .body img { max-width: 100%; }
 .body pre { background: var(--code-bg); padding: .8em 1em; overflow-x: auto; margin: 0 0 1em; }
@@ -225,6 +231,8 @@ ul.tags li { display: inline; margin-right: 1ch; }
      host) under ☰ and [title], which stay pinned at the left. */
   .tbar { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; --ham-w: 4ch; position: sticky; top: 0; font-size: 1rem; }
   .tbar::-webkit-scrollbar { display: none; }
+  /* A Subheading Link lands below the status bar, not under it. */
+  .body [id] { scroll-margin-top: calc(var(--bar-h) + .5em); }
   .tbar > * { flex: none; }
   .tbar .wins { overflow: visible; }
   .tbar .grow { flex: 1 0 1ch; }

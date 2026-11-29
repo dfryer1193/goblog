@@ -12,7 +12,8 @@ import (
 
 // unpublishedRepo has a Published Post and a Page that link to a Draft, a
 // scheduled Post, a Post skipped for a Problem, a Page skipped for a Problem
-// and a Published Post.
+// and a Published Post. The scheduled Post has the Subheading its link
+// points at, so once it publishes the link has nothing to warn about.
 func unpublishedRepo() map[string]string {
 	return map[string]string{
 		"posts/linking.md": "---\ntitle: Linking\ndate: 2026-03-01\n---\n" +
@@ -22,7 +23,7 @@ func unpublishedRepo() map[string]string {
 			"See [the **draft**](../posts/draft.md), [soon](../posts/scheduled.md), [broken](../posts/broken.md), " +
 			"[gone page](untitled.md) and [fine](../posts/fine.md).\n",
 		"posts/draft.md":     "---\ntitle: Draft\n---\nWIP.\n",
-		"posts/scheduled.md": "---\ntitle: Scheduled\ndate: 2026-04-01\n---\nSoon.\n",
+		"posts/scheduled.md": "---\ntitle: Scheduled\ndate: 2026-04-01\n---\n## Part\n\nSoon.\n",
 		"posts/broken.md":    "---\ndate: 2026-01-01\n---\nNo title.\n",
 		"posts/fine.md":      "---\ntitle: Fine\ndate: 2026-01-01\n---\nFine.\n",
 		"pages/untitled.md":  "---\n---\nNo title.\n",
