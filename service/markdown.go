@@ -35,14 +35,14 @@ type markdown struct {
 	renderer html.Renderer
 }
 
-// newMarkdown is the Markdown converter for Posts and Pages in content: GFM,
-// with references resolved, code blocks highlighted and Subheadings given
-// IDs, each with its self-link if links says so.
+// newMarkdown is the Markdown converter for Posts and Pages in content: GFM
+// with Alerts, with references resolved, code blocks highlighted and
+// Subheadings given IDs, each with its self-link if links says so.
 func newMarkdown(content fs.FS, links selfLinks) markdown {
 	parserOptions := append(subheadingIDOptions(), parser.WithExtensions(
-		extension.NewGFMParser(), &references{content: content}, codeAttributes(),
+		extension.NewGFMParser(), alertParser(), &references{content: content}, codeAttributes(),
 	))
-	rendererExtensions := []html.Extension{extension.NewGFMHTMLRenderer(), highlightCode()}
+	rendererExtensions := []html.Extension{extension.NewGFMHTMLRenderer(), alertRenderer(), highlightCode()}
 	if links {
 		rendererExtensions = append(rendererExtensions, selfLinkedHeadings{})
 	}

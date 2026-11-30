@@ -11,6 +11,7 @@ require (
 	github.com/oschwald/maxminddb-golang/v2 v2.9.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/worldtree-industries/mimir v0.2.0
+	github.com/yuin/goldmark-alert v1.0.2
 	github.com/yuin/goldmark-highlighting/v3 v3.1.1
 	github.com/yuin/goldmark/v2 v2.1.16
 	go.yaml.in/yaml/v3 v3.0.6
