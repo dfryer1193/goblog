@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/alecthomas/chroma/v2"
-	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
-	"github.com/yuin/goldmark"
-	highlighting "github.com/yuin/goldmark-highlighting/v2"
+	"github.com/alecthomas/chroma/v3"
+	chromahtml "github.com/alecthomas/chroma/v3/formatters/html"
+	highlighting "github.com/yuin/goldmark-highlighting/v3"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 )
 
 // codeStyle maps chroma's token types onto the palette. Code blocks are
@@ -56,11 +57,18 @@ func codeFormatOptions() []chromahtml.Option {
 	return []chromahtml.Option{chromahtml.WithClasses(true)}
 }
 
-// highlightCode is the goldmark extension that highlights fenced code blocks
-// at render time.
-func highlightCode() goldmark.Extender {
-	return highlighting.NewHighlighting(
-		highlighting.WithFormatOptions(codeFormatOptions()...),
+// codeAttributes is the parser extension that reads a fenced code block's
+// attributes, such as {hl_lines=[2]}, from its info string, for
+// highlightCode.
+func codeAttributes() parser.Extension {
+	return highlighting.NewParser()
+}
+
+// highlightCode is the HTML renderer extension that highlights fenced code
+// blocks at render time.
+func highlightCode() html.Extension {
+	return highlighting.NewHTMLRenderer(
+		highlighting.WithFormatterOptions(codeFormatOptions()...),
 	)
 }
 

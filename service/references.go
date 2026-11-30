@@ -1,7 +1,6 @@
 package service
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -9,11 +8,10 @@ import (
 	"path"
 	"strings"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/text"
+	"github.com/yuin/goldmark/v2/util"
 
 	"github.com/dfryer1193/goblog/models"
 )
@@ -77,22 +75,23 @@ func newReferencing(from string) (parser.Context, *referencing) {
 	return pc, r
 }
 
-// references is a goldmark extension that rewrites relative links and images
-// in the Content Repository into the site's URLs. Files are only parsed with
-// it through a parser.Context from newReferencing.
+// references is a goldmark parser extension that rewrites relative links and
+// images in the Content Repository into the site's URLs. Files are only
+// parsed with it through a parser.Context from newReferencing.
 type references struct {
 	content fs.FS
 	// images is the set of imageFiles in content, listed on first use.
 	images map[string]bool
 }
 
-// Extend adds the reference rewriting to m.
-func (x *references) Extend(m goldmark.Markdown) {
-	m.Parser().AddOptions(parser.WithASTTransformers(util.Prioritized(x, 100))) //nolint:mnd // goldmark priority
+// ParserOptions adds the reference rewriting to the parser.
+func (x *references) ParserOptions(*parser.Config) []parser.Option {
+	transform := util.Prioritized[parser.ASTTransformer](x, 100) //nolint:mnd // goldmark priority
+	return []parser.Option{parser.WithASTTransformers(transform)}
 }
 
 // Transform rewrites every link and image destination in doc.
-func (x *references) Transform(doc *ast.Document, _ text.Reader, pc parser.Context) {
+func (x *references) Transform(doc *ast.Document, reader text.Reader, pc parser.Context) {
 	r, ok := pc.Get(referencesKey).(*referencing)
 	if !ok {
 		return
@@ -106,13 +105,13 @@ func (x *references) Transform(doc *ast.Document, _ text.Reader, pc parser.Conte
 			return ast.WalkContinue, nil
 		}
 		link, isLink := n.(*ast.Link)
-		written := string(*dest)
+		written := dest.Value(reader.Source())
 		resolved, target, err := x.resolve(r.from, written, kind)
 		if err != nil {
 			r.errs = append(r.errs, fmt.Errorf("%s %q %w", kind, written, err))
 			return ast.WalkContinue, nil
 		}
-		*dest = []byte(resolved)
+		*dest = text.NewSingleLineValueFromString(resolved, text.IdentityDecoder)
 		if isLink && target != "" {
 			r.links = append(r.links, siteLink{node: link, dest: written, target: target})
 		}
@@ -143,7 +142,7 @@ func (r *referencing) noteSubheadingLink(dest, target string) {
 
 // destination returns n's destination and its kind if n is a link or an
 // image.
-func destination(n ast.Node) (*[]byte, referenceKind, bool) {
+func destination(n ast.Node) (*text.SingleLineValue, referenceKind, bool) {
 	switch n := n.(type) {
 	case *ast.Link:
 		return &n.Destination, linkReference, true
@@ -154,17 +153,17 @@ func destination(n ast.Node) (*[]byte, referenceKind, bool) {
 }
 
 // absoluteDestinations prefixes every site-absolute link and image
-// destination in doc, such as the /posts/x/ that Transform resolved a
-// relative link to, with the base URL base, and makes every link to one of
-// the Post's own Subheadings, such as #setup, a link to that Subheading at
-// the Post's site path post under base. Other destinations, such as
+// destination in doc, parsed from source, such as the /posts/x/ that
+// Transform resolved a relative link to, with the base URL base, and makes
+// every link to one of the Post's own Subheadings, such as #setup, a link to
+// that Subheading at the Post's site path post under base. Other destinations, such as
 // //host/x or https://..., are left alone. It returns a function that puts
 // the destinations back.
-func absoluteDestinations(doc ast.Node, base, post string) func() {
+func absoluteDestinations(doc ast.Node, source []byte, base, post string) func() {
 	postURL := base + (&url.URL{Path: post}).EscapedPath()
 	type change struct {
-		dest *[]byte
-		was  []byte
+		dest *text.SingleLineValue
+		was  text.SingleLineValue
 	}
 	var changes []change
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
@@ -172,15 +171,21 @@ func absoluteDestinations(doc ast.Node, base, post string) func() {
 			return ast.WalkContinue, nil
 		}
 		dest, kind, ok := destination(n)
-		switch {
-		case !ok:
-		case bytes.HasPrefix(*dest, []byte("/")) && !bytes.HasPrefix(*dest, []byte("//")):
-			changes = append(changes, change{dest: dest, was: *dest})
-			*dest = append([]byte(base), *dest...)
-		case kind == linkReference && bytes.HasPrefix(*dest, []byte("#")):
-			changes = append(changes, change{dest: dest, was: *dest})
-			*dest = append([]byte(postURL), *dest...)
+		if !ok {
+			return ast.WalkContinue, nil
 		}
+		v := dest.Value(source)
+		var prefix string
+		switch {
+		case strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//"):
+			prefix = base
+		case kind == linkReference && strings.HasPrefix(v, "#"):
+			prefix = postURL
+		default:
+			return ast.WalkContinue, nil
+		}
+		changes = append(changes, change{dest: dest, was: *dest})
+		*dest = text.NewSingleLineValueFromString(prefix+v, text.IdentityDecoder)
 		return ast.WalkContinue, nil
 	})
 	return func() {

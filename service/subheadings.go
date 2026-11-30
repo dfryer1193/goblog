@@ -3,15 +3,15 @@ package service
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/renderer/html"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/util"
 
 	"github.com/dfryer1193/goblog/models"
 )
@@ -28,50 +28,46 @@ const (
 	withoutSelfLinks selfLinks = false
 )
 
-// subheadings is the goldmark extension that gives every Subheading an id:
-// goldmark's auto ID, or the author's own from "## Heading {#id}", and, with
-// selfLinks, a self-link.
-type subheadings struct {
-	selfLinks selfLinks
+// subheadingIDOptions are the parser options that give every Subheading an
+// id: goldmark's auto ID, or the author's own from "## Heading {#id}". They
+// go to parser.New itself, not through an extension: goldmark sets up its
+// heading parsers before it reads extensions' options.
+func subheadingIDOptions() []parser.Option {
+	return []parser.Option{parser.WithAutoHeadingID(), parser.WithAttribute()}
 }
 
-// Extend adds the Subheading IDs, and the self-links if x has them, to m.
-func (x subheadings) Extend(m goldmark.Markdown) {
-	m.Parser().AddOptions(parser.WithAutoHeadingID(), parser.WithAttribute())
-	if x.selfLinks {
-		selfLinked := util.Prioritized(selfLinkedHeadings{}, 100) //nolint:mnd // goldmark priority
-		m.Renderer().AddOptions(renderer.WithNodeRenderers(selfLinked))
-	}
-}
-
-// selfLinkedHeadings renders headings as goldmark does, plus the
-// Subheading's self-link just before it closes.
+// selfLinkedHeadings is the HTML renderer extension that renders headings as
+// goldmark does, plus the Subheading's self-link just before it closes.
 type selfLinkedHeadings struct{}
 
-// RegisterFuncs renders headings with renderHeading.
-func (selfLinkedHeadings) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(ast.KindHeading, renderHeading)
+// RendererOptions renders headings with renderHeading.
+func (selfLinkedHeadings) RendererOptions(*html.Config) []html.Option {
+	return []html.Option{html.WithNodeRenderer(ast.KindHeading, html.NodeRendererFunc(renderHeading))}
 }
 
 // renderHeading renders the heading node, with its self-link if it has an
-// id. It's only registered for headings, so node is always an *ast.Heading.
-func renderHeading(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+// id. It's only registered for headings, so node is always an *ast.Heading,
+// and only with the HTML renderer, which always writes to a util.BufWriter.
+func renderHeading(
+	writer io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context,
+) (ast.WalkStatus, error) {
+	w, _ := writer.(util.BufWriter)
 	n, _ := node.(*ast.Heading)
 	level := "0123456"[n.Level]
 	if entering {
 		_, _ = w.WriteString("<h")
 		_ = w.WriteByte(level)
 		if n.Attributes() != nil {
-			html.RenderAttributes(w, n, html.HeadingAttributeFilter)
+			html.RenderAttributes(w, source, n, html.HeadingAttributeFilter, rc)
 		}
 		_ = w.WriteByte('>')
 		return ast.WalkContinue, nil
 	}
-	if id, ok := headingID(n); ok {
+	if id, ok := headingID(n, source); ok {
 		_, _ = w.WriteString(`<a class="self-link" href="#`)
-		_, _ = w.Write(util.EscapeHTML(util.URLEscape(id, false)))
+		_, _ = html.ContextLinkURLWriter(rc).WriteString(id)
 		_, _ = w.WriteString(`" aria-label="Link to `)
-		_, _ = w.Write(util.EscapeHTML(plainText(n, source)))
+		_, _ = html.ContextTextWriter(rc).Write(plainText(n, source))
 		_, _ = w.WriteString(`">#</a>`)
 	}
 	_, _ = w.WriteString("</h")
@@ -80,14 +76,15 @@ func renderHeading(w util.BufWriter, source []byte, node ast.Node, entering bool
 	return ast.WalkContinue, nil
 }
 
-// headingID returns the heading n's id, if it has one.
-func headingID(n *ast.Heading) ([]byte, bool) {
-	v, ok := n.AttributeString("id")
+// headingID returns the heading n's id, if it has one. source is the
+// Markdown n was parsed from.
+func headingID(n *ast.Heading, source []byte) (string, bool) {
+	v, ok := n.Attribute("id")
 	if !ok {
-		return nil, false
+		return "", false
 	}
-	id, ok := v.([]byte)
-	return id, ok && len(id) > 0
+	id := v.Value(source)
+	return id, id != ""
 }
 
 // plainText is the text n shows, without its markup: e.g. "Why go?" for
@@ -101,32 +98,29 @@ func plainText(n ast.Node, source []byte) []byte {
 		}
 		switch c := c.(type) {
 		case *ast.Text:
-			v := c.Segment.Value(source)
-			if !c.IsRaw() {
-				v = util.ResolveEntityNames(util.ResolveNumericReferences(util.UnescapePunctuations(v)))
-			}
-			text.Write(v)
+			text.WriteString(c.Value.Value(source))
 			if c.SoftLineBreak() || c.HardLineBreak() {
 				text.WriteByte(' ')
 			}
-		case *ast.String:
-			text.Write(c.Value)
+		case *ast.CodeSpan:
+			text.WriteString(c.Value.Value(source))
 		}
 		return ast.WalkContinue, nil
 	})
 	return bytes.TrimSpace(text.Bytes())
 }
 
-// subheadingIDs counts how many of the Subheadings in doc have each id.
-func subheadingIDs(doc ast.Node) map[string]int {
+// subheadingIDs counts how many of the Subheadings in doc, parsed from
+// source, have each id.
+func subheadingIDs(doc ast.Node, source []byte) map[string]int {
 	ids := map[string]int{}
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		h, isHeading := n.(*ast.Heading)
 		if !isHeading || !entering {
 			return ast.WalkContinue, nil
 		}
-		if id, ok := headingID(h); ok {
-			ids[string(id)]++
+		if id, ok := headingID(h, source); ok {
+			ids[id]++
 		}
 		return ast.WalkContinue, nil
 	})
