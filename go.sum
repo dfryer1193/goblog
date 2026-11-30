@@ -145,6 +145,8 @@ github.com/worldtree-industries/mimir v0.2.0 h1:QbO7XDT7q0v+CqltHfpTFgT2u4rh7KzF
 github.com/worldtree-industries/mimir v0.2.0/go.mod h1:tquu+KzyH5f7YNshIRiRyTOLizaLyvAeozwRq+IdmZo=
 github.com/xanzy/ssh-agent v0.3.3 h1:+/15pJfg/RsTxqYcX6fHqOXZwwMP+2VyYWJeWM2qQFM=
 github.com/xanzy/ssh-agent v0.3.3/go.mod h1:6dzNDKs0J9rVPHPhaGCukekBHKqfl+L3KghI1Bc68Uw=
+github.com/yuin/goldmark-alert v1.0.2 h1:HcCt8qd6aDXwDG2JWXZZTQ2MOESlJUkWSHlAVWkFSsY=
+github.com/yuin/goldmark-alert v1.0.2/go.mod h1:w3ANa0guIeSOsQhhCoJE4cg2e2l6bQtYAUPJR5EcA0Y=
 github.com/yuin/goldmark/v2 v2.1.16 h1:MXvCVo+Cb2SVJ5cwJUzXetDjI7HECRJCkcqylEQtcJo=
 github.com/yuin/goldmark/v2 v2.1.16/go.mod h1:G6M4/qOFtfn01/o14BU1UR2Lo5N3S9Qo7xCuz/sHjGQ=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
