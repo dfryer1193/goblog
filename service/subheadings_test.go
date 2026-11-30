@@ -36,6 +36,23 @@ func TestASubheadingsLinkIsLabelledWithTheTextItShows(t *testing.T) {
 		`aria-label="Link to A &amp; B * #1 &quot;q&quot; a \* b em">#</a></h2>`)
 }
 
+// Shared Subheading Links depend on these IDs staying the same across goldmark
+// upgrades (ADR-0003): a link's URL is part of its heading's ID, and letters
+// outside ASCII are dropped.
+func TestSubheadingIDsKeepGoldmarksSpelling(t *testing.T) {
+	repo := contentRepo(map[string]string{
+		"posts/x.md": "---\ntitle: X\ndate: 2026-01-01\n---\n" +
+			"## See [docs](https://example.com/y)\n\n## Café & crème\n",
+	})
+
+	site := build(t, repo, now, service.BuildOptions{})
+
+	assertNoProblems(t, site)
+	body := page(t, site, "posts/x/index.html")
+	assertContains(t, "post", body, `<h2 id="see-docshttpsexamplecomy">`)
+	assertContains(t, "post", body, `<h2 id="caf--crme">`)
+}
+
 func TestSubheadingIDsCanBePinnedAndRepeatsAreNumberedOnPostsAndPages(t *testing.T) {
 	headings := "## Setup\n\n## Setup\n\n## Renamed Heading {#install}\n\n## ¡¿!\n"
 	repo := contentRepo(map[string]string{
