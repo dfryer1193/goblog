@@ -130,7 +130,7 @@ func (b *siteBuild) absURL(p string) string {
 // reader, and without the Subheadings' self-links.
 func (b *siteBuild) feedContent(p *models.Post) (string, error) {
 	d := b.docs[p.Path]
-	restore := absoluteDestinations(d.doc, b.settings.URL, p.URL())
+	restore := absoluteDestinations(d.doc, d.src, b.settings.URL, p.URL())
 	defer restore()
 	html, err := d.render(b.feedMD)
 	if err != nil {

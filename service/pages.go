@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/yuin/goldmark"
-
 	"github.com/dfryer1193/goblog/models"
 )
 
@@ -60,7 +58,7 @@ func renderPages(b *siteBuild) error {
 // which the caller renders once it knows which Pages are on the site. The
 // Page has no Body yet. A Page's front matter needs only a title; other
 // fields are ignored.
-func readPage(content fs.FS, md goldmark.Markdown, name string) (*models.Page, *document, error) {
+func readPage(content fs.FS, md markdown, name string) (*models.Page, *document, error) {
 	pageName := fileStem(name)
 	if err := checkPageName(pageName); err != nil {
 		return nil, nil, err

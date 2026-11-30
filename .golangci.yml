@@ -401,6 +401,13 @@ linters:
         # https://github.com/godoc-lint/godoc-lint?tab=readme-ov-file#require-stdlib-doclink
         - require-stdlib-doclink
 
+    gomoddirectives:
+      # Allow these modules to be replaced in go.mod.
+      # goldmark-highlighting: a fork until yuin/goldmark-highlighting#45 is
+      # released (goblog #65).
+      replace-allow-list:
+        - github.com/yuin/goldmark-highlighting/v3
+
     govet:
       # Enable all analyzers.
       # Default: false

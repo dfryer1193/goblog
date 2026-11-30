@@ -9,11 +9,10 @@ import (
 	"path"
 	"strings"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 	"go.yaml.in/yaml/v3"
 
 	"github.com/dfryer1193/goblog/models"
@@ -29,13 +28,28 @@ func fileStem(name string) string {
 	return strings.TrimSuffix(path.Base(name), markdownExt)
 }
 
+// markdown is a Markdown converter: a parser and the HTML renderer for what
+// it parses.
+type markdown struct {
+	parser   parser.Parser
+	renderer html.Renderer
+}
+
 // newMarkdown is the Markdown converter for Posts and Pages in content: GFM,
 // with references resolved, code blocks highlighted and Subheadings given
 // IDs, each with its self-link if links says so.
-func newMarkdown(content fs.FS, links selfLinks) goldmark.Markdown {
-	return goldmark.New(goldmark.WithExtensions(
-		extension.GFM, &references{content: content}, highlightCode(), subheadings{selfLinks: links},
+func newMarkdown(content fs.FS, links selfLinks) markdown {
+	parserOptions := append(subheadingIDOptions(), parser.WithExtensions(
+		extension.NewGFMParser(), &references{content: content}, codeAttributes(),
 	))
+	rendererExtensions := []html.Extension{extension.NewGFMHTMLRenderer(), highlightCode()}
+	if links {
+		rendererExtensions = append(rendererExtensions, selfLinkedHeadings{})
+	}
+	return markdown{
+		parser:   parser.New(parserOptions...),
+		renderer: html.New(html.WithExtensions(rendererExtensions...)),
+	}
 }
 
 // titleFrontMatter is the front matter every Post and Page has: a required
@@ -114,9 +128,9 @@ type document struct {
 // parseMarkdown parses body, the Markdown of the Content Repository file at
 // name, resolving its references. A reference that can't be resolved is an
 // error.
-func parseMarkdown(md goldmark.Markdown, name string, body []byte) (*document, error) {
+func parseMarkdown(md markdown, name string, body []byte) (*document, error) {
 	pc, refs := newReferencing(name)
-	doc := md.Parser().Parse(text.NewReader(body), parser.WithContext(pc))
+	doc := md.parser.Parse(body, parser.WithContext(pc))
 	if err := refs.err(); err != nil {
 		return nil, err
 	}
@@ -125,7 +139,7 @@ func parseMarkdown(md goldmark.Markdown, name string, body []byte) (*document, e
 		doc:             doc,
 		links:           refs.links,
 		subheadingLinks: refs.subheadingLinks,
-		ids:             subheadingIDs(doc),
+		ids:             subheadingIDs(doc, body),
 	}, nil
 }
 
@@ -140,9 +154,9 @@ func (d *document) unlinkMissing(name string, onSite map[string]bool) []models.W
 		}
 		parent := l.node.Parent()
 		for c := l.node.FirstChild(); c != nil; c = l.node.FirstChild() {
-			parent.InsertBefore(parent, l.node, c)
+			parent.InsertBefore(l.node, c)
 		}
-		parent.RemoveChild(parent, l.node)
+		parent.RemoveChild(l.node)
 		warnings = append(warnings, models.Warning{
 			Path:    name,
 			Message: fmt.Sprintf("link %q points at %s, which isn't published, so it's plain text", l.dest, l.target),
@@ -153,10 +167,10 @@ func (d *document) unlinkMissing(name string, onSite map[string]bool) []models.W
 }
 
 // render renders d as HTML.
-func (d *document) render(md goldmark.Markdown) (template.HTML, error) {
-	var html bytes.Buffer
-	if err := md.Renderer().Render(&html, d.src, d.doc); err != nil {
+func (d *document) render(md markdown) (template.HTML, error) {
+	var out bytes.Buffer
+	if err := md.renderer.Render(&out, d.src, d.doc); err != nil {
 		return "", fmt.Errorf("rendering Markdown: %w", err)
 	}
-	return template.HTML(html.String()), nil //nolint:gosec // goldmark escapes the author's text and drops raw HTML
+	return template.HTML(out.String()), nil //nolint:gosec // goldmark escapes the author's text and drops raw HTML
 }

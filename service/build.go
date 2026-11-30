@@ -9,8 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yuin/goldmark"
-
 	"github.com/dfryer1193/goblog/models"
 )
 
@@ -49,10 +47,10 @@ type siteBuild struct {
 	// tags are the tags of posts, sorted by slug.
 	tags []*models.Tag
 	// md is the Markdown converter for Posts and Pages.
-	md goldmark.Markdown
+	md markdown
 	// feedMD renders Posts for the feed: like md, but without Subheadings'
 	// self-links.
-	feedMD goldmark.Markdown
+	feedMD markdown
 	// docs are the parsed Markdown of the Posts and Pages, by Content
 	// Repository path, e.g. posts/x.md.
 	docs map[string]*document

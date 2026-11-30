@@ -8,8 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/v2/ast"
 
 	"github.com/dfryer1193/goblog/models"
 )
@@ -59,7 +58,7 @@ func (b *siteBuild) readPosts() ([]*models.Post, error) {
 // which the caller renders once it knows which Posts are on the site. The
 // Post has no Body yet.
 func readPost(
-	content fs.FS, md goldmark.Markdown, name string, today models.Date,
+	content fs.FS, md markdown, name string, today models.Date,
 ) (*models.Post, *document, error) {
 	var meta postFrontMatter
 	body, err := readFrontMatter(content, name, &meta)
@@ -115,12 +114,12 @@ func firstParagraph(doc ast.Node, src []byte) string {
 		}
 		switch n := n.(type) {
 		case *ast.Text:
-			b.Write(n.Segment.Value(src))
+			b.Write(n.Value.Bytes(src))
 			if n.SoftLineBreak() || n.HardLineBreak() {
 				b.WriteByte(' ')
 			}
-		case *ast.String:
-			b.Write(n.Value)
+		case *ast.CodeSpan:
+			b.Write(n.Value.Bytes(src))
 		}
 		return ast.WalkContinue, nil
 	})
@@ -136,23 +135,19 @@ func countWords(doc ast.Node, src []byte) int {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
-		if n.Type() == ast.TypeBlock {
+		if _, isBlock := n.(ast.BlockNode); isBlock {
 			b.WriteByte(' ')
 		}
 		switch n := n.(type) {
 		case *ast.Text:
-			b.Write(n.Segment.Value(src))
+			b.Write(n.Value.Bytes(src))
 			if n.SoftLineBreak() || n.HardLineBreak() {
 				b.WriteByte(' ')
 			}
-		case *ast.String:
-			b.Write(n.Value)
-		case *ast.FencedCodeBlock, *ast.CodeBlock:
-			lines := n.Lines()
-			for i := range lines.Len() {
-				line := lines.At(i)
-				b.Write(line.Value(src))
-			}
+		case *ast.CodeSpan:
+			b.Write(n.Value.Bytes(src))
+		case *ast.CodeBlock:
+			b.Write(n.Value.Bytes(src))
 		}
 		return ast.WalkContinue, nil
 	})
