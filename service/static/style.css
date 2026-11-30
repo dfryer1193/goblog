@@ -207,6 +207,15 @@ ul.tags li { display: inline; margin-right: 1ch; }
 .body :not(pre) > code { color: var(--bright-yellow); }
 .body ul, .body ol { padding-left: 2ch; }
 .body blockquote { margin: 0 0 1em; padding-left: 2ch; border-left: 1px solid var(--dim); color: #aaaaaa; }
+/* An Alert: laid out like a blockquote, but its border, title and glyph are
+   in its kind's colour, and its text isn't greyed. */
+.body .markdown-alert { margin: 0 0 1em; padding-left: 2ch; border-left: 1px solid var(--alert); color: var(--fg); }
+.body .markdown-alert-note { --alert: var(--blue); }
+.body .markdown-alert-tip { --alert: var(--green); }
+.body .markdown-alert-important { --alert: var(--magenta); }
+.body .markdown-alert-warning { --alert: var(--yellow); }
+.body .markdown-alert-caution { --alert: var(--red); }
+.body .markdown-alert-title { display: flex; gap: 1ch; color: var(--alert); }
 .body table { border-collapse: collapse; margin: 0 0 1em; }
 .body th, .body td { border: 1px solid var(--pane-border); padding: .2em 1ch; }
 
