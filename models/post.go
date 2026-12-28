@@ -62,6 +62,10 @@ type Post struct {
 	// Summary is the front-matter summary, or the plain text of the Post's
 	// first paragraph when it has none.
 	Summary string
+	// Image is the Content Repository path of the Post's Link Preview
+	// image, from its front matter, e.g. "images/card.png". "" means the
+	// site's.
+	Image string
 	// Draft reports whether the Post is a Draft at the time of the build.
 	Draft bool
 	// Body is the Post's rendered Markdown.

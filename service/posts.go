@@ -23,6 +23,7 @@ type postFrontMatter struct {
 	Date    string   `yaml:"date"`
 	Tags    []string `yaml:"tags"`
 	Summary string   `yaml:"summary"`
+	Image   string   `yaml:"image"`
 }
 
 // readPosts reads every Post in the Content Repository's posts/ folder,
@@ -75,6 +76,7 @@ func readPost(
 		Title:   meta.Title,
 		Tags:    tags,
 		Summary: meta.Summary,
+		Image:   strings.TrimSpace(meta.Image),
 	}
 	if post.PublishDate, err = parseDate(meta.Date); err != nil {
 		return nil, nil, err

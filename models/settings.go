@@ -21,6 +21,10 @@ type SiteSettings struct {
 	// Favicon is the Content Repository path of the site's icon, an image in
 	// images/, e.g. "images/favicon.svg". "" means goblog's own.
 	Favicon string
+	// Image is the Content Repository path of the Link Preview image for
+	// pages that have none of their own, an image in images/, e.g.
+	// "images/card.png". "" means none.
+	Image string
 	// Nav are the navigation entries, in the order the site shows them.
 	Nav []NavLink
 	// Timezone decides which day "today" is for Publish Dates. Nil means

@@ -7,13 +7,46 @@
 <link rel="icon" href="{{.Favicon}}">
 <link rel="stylesheet" href="{{.Stylesheet}}">
 <script src="{{.TreeScript}}" defer></script>
-{{- with .Site.Description}}
+{{- with .Description}}
 <meta name="description" content="{{.}}">
 {{- end}}
 {{- with .Site.Author}}
 <meta name="author" content="{{.}}">
 {{- end}}
-{{- with .Feed}}<link rel="alternate" type="application/atom+xml" title="{{$.Site.Title}}" href="{{$.Site.URL}}{{.}}">{{end}}
+{{- with .Canonical}}
+<link rel="canonical" href="{{.}}">
+<meta property="og:url" content="{{.}}">
+<meta property="og:type" content="{{if $.Post}}article{{else}}website{{end}}">
+<meta property="og:title" content="{{or $.Title $.Site.Title}}">
+<meta property="og:site_name" content="{{$.Site.Title}}">
+{{- with $.Description}}
+<meta property="og:description" content="{{.}}">
+{{- end}}
+{{- with $.Image}}
+<meta property="og:image" content="{{.URL}}">
+{{- if .Width}}
+<meta property="og:image:width" content="{{.Width}}">
+<meta property="og:image:height" content="{{.Height}}">
+{{- end}}
+<meta property="og:image:alt" content="{{or $.Title $.Site.Title}}">
+<meta name="twitter:card" content="summary_large_image">
+{{- else}}
+<meta name="twitter:card" content="summary">
+{{- end}}
+{{- with $.Post}}
+{{- with $.Published}}
+<meta property="article:published_time" content="{{.}}">
+{{- end}}
+{{- with $.Site.Author}}
+<meta property="article:author" content="{{.}}">
+{{- end}}
+{{- range .Tags}}
+<meta property="article:tag" content="{{.}}">
+{{- end}}
+{{- end}}
+{{- end}}
+{{- with .Feed}}
+<link rel="alternate" type="application/atom+xml" title="{{$.Site.Title}}" href="{{$.Site.URL}}{{.}}">{{end}}
 </head>
 <body>
 <div class="frame">

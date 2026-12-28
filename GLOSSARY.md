@@ -24,6 +24,10 @@ _Avoid_: section, anchor
 A URL that points at one Subheading of a Post or Page, so a reader lands on that part of it.
 _Avoid_: deep link, anchor link, permalink
 
+**Link Preview**:
+The card another site, such as LinkedIn or Slack, shows for a link to a page of the blog: its title, description and image, from the page's Open Graph tags.
+_Avoid_: unfurl, social card, OG card
+
 **Alert**:
 A blockquote in a Post's or Page's body that the author marks as one of five kinds (Note, Tip, Important, Warning or Caution), so it stands out from the text around it. Its title is its kind, unless the author gives it one. It is written the way GitHub writes it, `> [!NOTE]`, and a title can follow the marker: `> [!NOTE] Before you start`. Where it could be mistaken for a build Warning, an Alert of the Warning kind is called a Warning Alert.
 _Avoid_: callout, admonition
