@@ -38,7 +38,7 @@ Content Repository, Post, Page, Publish Date, Draft and Published Post.
 ├── pages/       one Page per .md file, e.g. pages/about.md → /about/
 ├── images/      images referenced from Posts by relative path (subfolders allowed)
 ├── templates/   ignored by goblog, e.g. a new-post template
-└── site.yaml    site settings: title, author, description, url, navigation, timezone
+└── site.yaml    site settings: title, author, description, url, favicon, navigation, timezone
 ```
 
 A Post's front matter needs a `title`. Its optional `date` (`YYYY-MM-DD`) is its
@@ -66,11 +66,18 @@ author: D. Author
 description: Homelab things
 timezone: America/New_York     # an IANA name; decides when Publish Dates arrive (default UTC)
 host: example.com              # the status bar's and info line's label (default: url's first label, e.g. blog)
+favicon: images/favicon.svg    # the site's icon: an image in images/ (default goblog's own)
 nav:                           # the status bar's windows, in order
   - {name: posts, link: /}
   - {name: tags, link: /tags/}
   - {name: about, link: /about/}
 ```
+
+The `favicon` is any image format browsers accept as an icon, such as SVG, PNG
+or ICO. One that isn't a file in `images/` is a warning, and the site is
+published with goblog's own favicon, a gopher, as it is without the
+setting. The favicon's URL on the site changes with its contents, so browsers
+don't keep an old one after you replace it.
 
 The site publishes an Atom feed of the Published Posts at `/feed.xml` and a
 sitemap at `/sitemap.xml`, both with absolute URLs under `url`. A Content
@@ -308,7 +315,7 @@ for one, may fetch the same feed under more than one feed ID.
 
 Each request has a **kind of page**, from its path: `post`, `page`, `index`,
 `tag` (the tags page or a tag's page), `image`, `asset` (the stylesheet,
-fonts and licences), `feed`, `sitemap`, `missing` (anything answered with
+fonts, licences and goblog's own favicon), `feed`, `sitemap`, `missing` (anything answered with
 404) or `other` (such as a redirect).
 
 ### The JSON lines
@@ -583,6 +590,10 @@ The code follows Ivaldi's layers, and lint enforces which may import which:
 ## Licence
 
 See [LICENSE](LICENSE).
+
+goblog's own [favicon](service/static/assets/favicon.svg) is a variation on the
+Go gopher, which was designed by [Renee French](https://reneefrench.blogspot.com/)
+and is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 IP geolocation by [DB-IP](https://db-ip.com), under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): see

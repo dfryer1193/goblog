@@ -18,6 +18,9 @@ type SiteSettings struct {
 	// Host is the label the status bar and info line show for the site.
 	// "" means the first DNS label of URL, e.g. "blog".
 	Host string
+	// Favicon is the Content Repository path of the site's icon, an image in
+	// images/, e.g. "images/favicon.svg". "" means goblog's own.
+	Favicon string
 	// Nav are the navigation entries, in the order the site shows them.
 	Nav []NavLink
 	// Timezone decides which day "today" is for Publish Dates. Nil means

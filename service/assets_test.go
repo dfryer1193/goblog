@@ -82,8 +82,11 @@ func TestEveryFileUnderAssetsAndFontsHasAContentHashInItsName(t *testing.T) {
 			}
 		}
 	}
-	if n != 5 {
-		t.Errorf("got %d files under assets/ and fonts/, want the stylesheet, the tree script and three fonts", n)
+	if n != 6 {
+		t.Errorf(
+			"got %d files under assets/ and fonts/, want the stylesheet, the tree script, the favicon and three fonts",
+			n,
+		)
 	}
 }
 

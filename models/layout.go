@@ -20,7 +20,8 @@ const (
 	// same paths as in its images/ folder. They keep their names when the
 	// author replaces them.
 	ImagesSection = "images"
-	// AssetsSection holds the stylesheet. Every file in it has a content
+	// AssetsSection holds the stylesheet, the tree script and goblog's own
+	// favicon. Every file in it has a content
 	// hash in its name, so it never changes under the same URL.
 	AssetsSection = "assets"
 	// FontsSection holds the fonts. Every file in it has a content hash
