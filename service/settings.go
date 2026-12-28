@@ -34,6 +34,7 @@ type settingsYAML struct {
 	Description string `yaml:"description"`
 	URL         string `yaml:"url"`
 	Host        string `yaml:"host"`
+	Favicon     string `yaml:"favicon"`
 	Nav         []struct {
 		Name string `yaml:"name"`
 		Link string `yaml:"link"`
@@ -76,6 +77,7 @@ func parseSettings(src []byte) (models.SiteSettings, error) {
 		Author:      strings.TrimSpace(raw.Author),
 		Description: strings.TrimSpace(raw.Description),
 		Host:        strings.TrimSpace(raw.Host),
+		Favicon:     strings.TrimSpace(raw.Favicon),
 	}
 	if settings.Title == "" {
 		return models.SiteSettings{}, errors.New("title is required")

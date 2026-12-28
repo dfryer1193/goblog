@@ -26,6 +26,11 @@ const staticDir = "static"
 // /assets/ like every other versioned static file.
 const treeScriptSource = "static/assets/tree.js"
 
+// faviconSource is goblog's own favicon in staticFS, for a site whose
+// site.yaml doesn't name one. It's served under /assets/. It's a variation on
+// Renee French's Go gopher (CC BY 4.0), so its credit must stay in the file.
+const faviconSource = "static/assets/favicon.svg"
+
 // stylesheetSource is the stylesheet template in staticFS. {{asset "x"}} in
 // it is the site path of staticFS's static/x, and {{palette}} is
 // PaletteCSS. It's served under /assets/.
@@ -45,6 +50,8 @@ type assets struct {
 	Stylesheet string
 	// TreeScript is the tree script's site path, e.g. /assets/tree.0123abcd45.js.
 	TreeScript string
+	// Favicon is goblog's own favicon's site path, e.g. /assets/favicon.0123abcd45.svg.
+	Favicon string
 	// files are the output files, by output path.
 	files map[string][]byte
 }
@@ -80,6 +87,7 @@ func makeAssets() (*assets, error) {
 		return nil, fmt.Errorf("listing static files: %w", err)
 	}
 	a.TreeScript = paths[strings.TrimPrefix(treeScriptSource, staticDir+"/")]
+	a.Favicon = paths[strings.TrimPrefix(faviconSource, staticDir+"/")]
 
 	src, err := staticFS.ReadFile(stylesheetSource)
 	if err != nil {
@@ -113,9 +121,14 @@ func makeAssets() (*assets, error) {
 // add adds data as the output file name, with a hash of data inserted before
 // its extension, and returns its site path.
 func (a *assets) add(name string, data []byte) string {
-	sum := sha256.Sum256(data)
 	ext := path.Ext(name)
-	versioned := strings.TrimSuffix(name, ext) + "." + hex.EncodeToString(sum[:5]) + ext
+	versioned := strings.TrimSuffix(name, ext) + "." + contentHash(data) + ext
 	a.files[versioned] = data
 	return "/" + versioned
+}
+
+// contentHash is a short hash of data, for URLs that change when it does.
+func contentHash(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:5])
 }

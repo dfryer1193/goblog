@@ -66,6 +66,8 @@ type siteBuild struct {
 // Each adds output files with b.out.page (or to b.out.files directly) and may
 // report Problems.
 var buildSteps = []func(b *siteBuild) error{ //nolint:gochecknoglobals // fixed list of steps
+	copyImages,
+	findFavicon,
 	renderBodies,
 	renderIndex,
 	renderPostPages,
@@ -74,7 +76,6 @@ var buildSteps = []func(b *siteBuild) error{ //nolint:gochecknoglobals // fixed 
 	renderFeed,
 	renderSitemap,
 	renderNotFound,
-	copyImages,
 }
 
 // Build renders the whole site from the Content Repository files in content,
