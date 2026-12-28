@@ -68,6 +68,7 @@ type siteBuild struct {
 var buildSteps = []func(b *siteBuild) error{ //nolint:gochecknoglobals // fixed list of steps
 	copyImages,
 	findFavicon,
+	findSiteImage,
 	renderBodies,
 	renderIndex,
 	renderPostPages,
@@ -177,9 +178,17 @@ func renderIndex(b *siteBuild) error {
 // renderPostPages renders one page per listed Post, at /posts/<slug>/.
 func renderPostPages(b *siteBuild) error {
 	for _, p := range b.posts {
-		if err := b.out.page(indexFileFor(p.URL()), "post", pageData{
+		data := pageData{
 			Title: p.Title, Label: p.Slug + markdownExt, WindowTitle: p.Slug + markdownExt, Post: p,
-		}); err != nil {
+			Description: describe(p.Summary),
+		}
+		if p.Image != "" {
+			data.Image = b.previewImage(p.Path, p.Image)
+		}
+		if !p.PublishDate.IsZero() {
+			data.Published = b.publishTime(p.PublishDate)
+		}
+		if err := b.out.page(indexFileFor(p.URL()), "post", data); err != nil {
 			return fmt.Errorf("rendering %s: %w", p.Path, err)
 		}
 	}

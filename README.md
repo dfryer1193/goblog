@@ -42,7 +42,10 @@ Content Repository, Post, Page, Publish Date, Draft and Published Post.
 ```
 
 A Post's front matter needs a `title`. Its optional `date` (`YYYY-MM-DD`) is its
-Publish Date. A Post without one, or with one still in the future, is a Draft
+Publish Date. Its optional `tags` are a list of tag names, its optional
+`summary` is shown on the index and used as its description (by default, its
+first paragraph), and its optional `image` is its Link Preview image (see
+[Link Previews](#link-previews)). A Post without one, or with one still in the future, is a Draft
 and isn't published. Only the default branch is published.
 
 Relative links and images are rewritten to the site's URLs: `./picluster.md`
@@ -67,6 +70,7 @@ description: Homelab things
 timezone: America/New_York     # an IANA name; decides when Publish Dates arrive (default UTC)
 host: example.com              # the status bar's and info line's label (default: url's first label, e.g. blog)
 favicon: images/favicon.svg    # the site's icon: an image in images/ (default goblog's own)
+image: images/card.png         # the Link Preview image for pages without their own (default none)
 nav:                           # the status bar's windows, in order
   - {name: posts, link: /}
   - {name: tags, link: /tags/}
@@ -84,6 +88,29 @@ sitemap at `/sitemap.xml`, both with absolute URLs under `url`. A Content
 Repository with no `site.yaml` at all still builds, for previewing, with
 default settings, but that's reported as a problem, and the site then has no
 feed or sitemap, and nothing links to them.
+
+### Link Previews
+
+Sites such as LinkedIn, Mastodon, Slack and Discord show a card for a link to
+the site, built from each page's description and [Open Graph](https://ogp.me)
+tags, which goblog writes into every page but the 404 page:
+
+- **Title:** the page's own title, as in its browser tab (a Post's or Page's
+  title, `tags`, or `#` and a tag's name), or the site's `title` for the index.
+- **Description:** a Post's `summary` (by default, its first paragraph), or the
+  site's `description` for every other page. Either is cut at a word to at most
+  200 characters, about as much as a card or a search result shows.
+- **Image:** a Post's `image`, or else `site.yaml`'s `image`, if set. It must be
+  a PNG, JPEG, GIF or WebP image in `images/`: no major site shows an SVG.
+  1200×630 pixels suits most sites. One that can't be used is a warning, and
+  the card leaves it out. Without an image, cards are small and text-only.
+- **Everything else:** the page's canonical URL, the site's name and, for a
+  Post, `og:type` `article` with its Publish Date, author and tags.
+
+Open Graph URLs must be absolute, so a site without a base `url` has none.
+Sites cache a card when a link is first shared: after changing one, ask them
+to fetch it again, e.g. with LinkedIn's
+[Post Inspector](https://www.linkedin.com/post-inspector/).
 
 ## Running goblog
 

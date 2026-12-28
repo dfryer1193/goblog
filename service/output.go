@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"io/fs"
 	"maps"
+	"net/url"
 	"path"
 	"strings"
 
@@ -51,6 +52,18 @@ type pageData struct {
 	// Feed is the Atom feed's site path, or "" if the site has no feed.
 	// Filled in by output.page.
 	Feed string
+	// Canonical is the page's absolute URL, for its canonical link and Link
+	// Preview, or "" if it has none: on a site with no base URL, and on the
+	// 404 page. Filled in by output.page.
+	Canonical string
+
+	// Description describes the page for search results and Link Previews.
+	// Empty means the site's description.
+	Description string
+	// Image is the page's Link Preview image. Nil means the site's, if any.
+	Image *previewImage
+	// Published is a Post page's publish time in RFC 3339, or "" if none.
+	Published string
 
 	// Title is the page's own title. Empty means the site's title.
 	Title string
@@ -98,7 +111,9 @@ type output struct {
 	// build is passed to every page as pageData.Build.
 	build buildInfo
 	// feed is passed to every page as pageData.Feed.
-	feed      string
+	feed string
+	// image is the Link Preview image of pages with none of their own.
+	image     *previewImage
 	templates map[string]*template.Template
 	files     map[string][]byte
 }
@@ -148,6 +163,15 @@ func (o *output) page(name, kind string, data pageData) error {
 	data.Windows = windowsFor(o.settings.Nav, &data)
 	data.Build = o.build
 	data.Feed = o.feed
+	if o.settings.URL != "" && !data.NotFound {
+		data.Canonical = o.settings.URL + (&url.URL{Path: data.Path}).EscapedPath()
+	}
+	if data.Description == "" {
+		data.Description = describe(o.settings.Description)
+	}
+	if data.Image == nil {
+		data.Image = o.image
+	}
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, path.Base(layoutTemplate), data); err != nil {
 		return fmt.Errorf("rendering %s: %w", name, err)
