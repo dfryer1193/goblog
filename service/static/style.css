@@ -28,6 +28,10 @@
 :root {
   --bar-h: 2.6rem;
   --font: "JetBrains Mono", ui-monospace, monospace;
+  /* Every scrollbar: a grey thumb on no track. Browsers without scrollbar-color
+     get their own dark scrollbar from color-scheme. */
+  color-scheme: dark;
+  scrollbar-color: var(--dim) transparent;
 }
 
 * { box-sizing: border-box; }
