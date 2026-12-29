@@ -97,6 +97,13 @@ func TestOnPhonesTheStatusBarScrollsWithMenuAndSessionPinned(t *testing.T) {
 	}
 }
 
+func TestScrollbarsHaveATransparentTrack(t *testing.T) {
+	site := build(t, designRepo(), now, service.BuildOptions{})
+
+	css := page(t, site, stylesheetPath(t, site))
+	assertContains(t, "stylesheet", css, "scrollbar-color: var(--dim) transparent;")
+}
+
 func TestTheTreeIsSetAtTheFontsNaturalLineHeightSoItsLinesJoin(t *testing.T) {
 	site := build(t, designRepo(), now, service.BuildOptions{})
 
